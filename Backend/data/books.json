@@ -1,0 +1,100 @@
+[ {
+  "isbn" : "9780596009205",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780596009205-L.jpg",
+  "title" : "Head First Java",
+  "category" : "Programming",
+  "author" : "Kathy Sierra, Bert Bates",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780131103627",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780131103627-L.jpg",
+  "title" : "The C Programming Language",
+  "category" : "Programming",
+  "author" : "Brian W. Kernighan, Dennis M. Ritchie",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780262033848",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780262033848-L.jpg",
+  "title" : "Introduction to Algorithms",
+  "category" : "Algorithms",
+  "author" : "Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780132350884",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780132350884-L.jpg",
+  "title" : "Clean Code",
+  "category" : "Programming",
+  "author" : "Robert C. Martin",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780134093413",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780134093413-L.jpg",
+  "title" : "Computer Systems: A Programmer's Perspective",
+  "category" : "Computer Systems",
+  "author" : "Randal E. Bryant, David R. O'Hallaron",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780134685991",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780134685991-L.jpg",
+  "title" : "Effective Java",
+  "category" : "Programming",
+  "author" : "Joshua Bloch",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780134494166",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780134494166-L.jpg",
+  "title" : "Clean Architecture",
+  "category" : "Software Engineering",
+  "author" : "Robert C. Martin",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780201633610",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780201633610-L.jpg",
+  "title" : "Design Patterns: Elements of Reusable Object-Oriented Software",
+  "category" : "Software Engineering",
+  "author" : "Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9781491950357",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9781491950357-L.jpg",
+  "title" : "Designing Data-Intensive Applications",
+  "category" : "Data Engineering",
+  "author" : "Martin Kleppmann",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9780135957059",
+  "imageURL" : "https://covers.openlibrary.org/b/isbn/9780135957059-L.jpg",
+  "title" : "Computer Networking: A Top-Down Approach",
+  "category" : "Computer Networks",
+  "author" : "James F. Kurose, Keith W. Ross",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+}, {
+  "isbn" : "9781213132",
+  "imageURL" : "https://media.istockphoto.com/id/1367269418/photo/public-library-indoors-bookshelves-full-of-books.jpg?s=612x612&w=0&k=20&c=g-fgpxq2XoPCFLmARq7AXGlV5Nx8TX8JsswWq2oK2Tk=",
+  "title" : "New Book",
+  "category" : "Fiction",
+  "author" : "Mohamed",
+  "waitlist" : [ ],
+  "currentBorrower" : null,
+  "available" : true
+} ]

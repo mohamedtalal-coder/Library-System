@@ -1,0 +1,13 @@
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/services/LibraryManager.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/api/dto/updateBook.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/core/BookTrie.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/exceptions/DuplicateBookException.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/models/User.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/exceptions/GlobalExceptionHandler.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/models/Book.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/exceptions/DuplicateUserException.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/App.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/utils/JsonHandler.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/api/ApiApplication.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/exceptions/BookNotFoundException.java
+/home/mohamedtalal/Documents/Advanced Library System/Backend/src/main/java/com/library/api/dto/UpdateUser.java

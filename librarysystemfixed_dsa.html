@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="slides-format" content="viewport">
+    <title>Advanced Library System — DSA Presentation</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <style type="text/tailwindcss">
+        @theme {
+            --color-bg: #0d1117;
+            --color-bg-deep: #060a0f;
+            --color-surface: #161b22;
+            --color-text: #e6edf3;
+            --color-text-secondary: #8b949e;
+            --color-text-muted: #6e7681;
+            --color-accent-1: #58a6ff;
+            --color-accent-2: #bc8cff;
+            --color-accent-3: #3fb950;
+            --color-glass-bg: rgba(255,255,255,0.05);
+            --color-glass-border: rgba(255,255,255,0.08);
+            --color-vignette: rgba(0,0,0,0.45);
+            --font-display: 'Instrument Serif', Georgia, serif;
+            --font-body: 'Inter', sans-serif;
+        }
+    </style>
+
+    <style>
+        :root {
+            --color-bg: #0d1117;
+            --color-text: #e6edf3;
+            --glow-color-rgb: 88,166,255;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { background: var(--color-bg); margin: 0; }
+        body { font-family: 'Inter', sans-serif; color: var(--color-text); overflow: hidden; height: 100vh; width: 100vw; font-size: 22px; }
+        .deck { width: 100vw; height: 100vh; position: relative; }
+        .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--color-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transform: scale(0.95); transition: opacity 0.7s ease, transform 0.7s ease; pointer-events: none; overflow: hidden; }
+        .slide.active { opacity: 1; transform: scale(1); pointer-events: all; }
+        .slide > .content { position: relative; z-index: 2; width: 100%; max-width: 1320px; padding: clamp(1.8rem, 5vw, 4.4rem); font-size: 1.12em; }
+        .nav-controls { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; z-index: 100; background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); padding: 12px 28px; border-radius: 44px; border: 1px solid rgba(255,255,255,0.08); }
+        .nav-btn { width: 42px; height: 42px; border: none; background: rgba(255,255,255,0.06); color: #58a6ff; border-radius: 50%; font-size: 1.35rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.3s; }
+        .nav-btn:hover { background: rgba(88,166,255,0.15); }
+        .slide-dots { display: flex; gap: 8px; }
+        .slide-dots .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.15); cursor: pointer; transition: background 0.3s, transform 0.3s; }
+        .slide-dots .dot.active { background: #58a6ff; transform: scale(1.3); }
+        .slide-counter { font-size: 0.95rem; color: #6e7681; min-width: 52px; text-align: center; }
+        .reveal { opacity: 0; transform: translateY(20px); }
+
+        /* Glow effects */
+        .text-glow { text-shadow: 0 0 20px rgba(88,166,255,0.5), 0 0 40px rgba(88,166,255,0.2); }
+        .stat-glow { text-shadow: 0 0 30px rgba(88,166,255,0.6), 0 0 60px rgba(88,166,255,0.25); }
+        @keyframes glow-pulse {
+            0%, 100% { text-shadow: 0 0 20px rgba(88,166,255,0.5), 0 0 40px rgba(88,166,255,0.2); }
+            50% { text-shadow: 0 0 35px rgba(88,166,255,0.9), 0 0 70px rgba(88,166,255,0.4); }
+        }
+        .glow-pulse { animation: glow-pulse 3s ease-in-out infinite; }
+
+        @keyframes float-slow {
+            0% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(60px, -50px) scale(1.12); }
+            50% { transform: translate(-40px, 40px) scale(0.9); }
+            75% { transform: translate(50px, 20px) scale(1.08); }
+            100% { transform: translate(0, 0) scale(1); }
+        }
+        @keyframes float-drift {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            33% { transform: translate(-50px, -60px) scale(1.15) rotate(3deg); }
+            66% { transform: translate(40px, 30px) scale(0.88) rotate(-2deg); }
+            100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+
+        .gradient-mesh { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(80px); animation: float-slow 10s ease-in-out infinite; }
+        .blob:nth-child(2) { animation: float-drift 14s ease-in-out infinite; }
+        .blob:nth-child(3) { animation: float-slow 18s ease-in-out infinite reverse; }
+
+        .slide::before {
+            content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            background-repeat: repeat; background-size: 256px 256px; opacity: 0.03; mix-blend-mode: overlay;
+        }
+        .slide::after {
+            content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 50%, var(--color-vignette) 100%);
+        }
+
+        .particle-canvas,
+        .particle-canvas-ambient {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Bar chart fills */
+        .bar-fill { height: 100%; border-radius: 4px; width: 0%; transition: width 0.8s ease; }
+
+        /* Timeline */
+        .timeline-line { position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, #58a6ff, #bc8cff); border-radius: 2px; }
+        .timeline-dot { width: 14px; height: 14px; border-radius: 50%; background: #58a6ff; box-shadow: 0 0 10px rgba(88,166,255,0.7); flex-shrink: 0; margin-top: 3px; }
+
+        /* Code block */
+        .code-block { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 1rem; background: rgba(22,27,34,0.95); border: 1px solid rgba(88,166,255,0.15); border-radius: 10px; padding: 1.1rem 1.3rem; color: #e6edf3; line-height: 1.7; }
+        .code-keyword { color: #ff7b72; }
+        .code-fn { color: #d2a8ff; }
+        .code-str { color: #a5d6ff; }
+        .code-comment { color: #6e7681; font-style: italic; }
+        .code-num { color: #f8c555; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="mouse-spotlight" style="position:fixed;inset:0;z-index:99;pointer-events:none;"></div>
+
+<div class="deck">
+
+    <!-- ─── SLIDE 1: TITLE ─────────────────────────────────── -->
+    <div class="slide slide-1 active" data-slide="1">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:520px;height:520px;top:-120px;right:-100px;background:#58a6ff;opacity:0.13;"></div>
+            <div class="blob" style="width:340px;height:340px;bottom:-80px;left:-80px;background:#bc8cff;opacity:0.11;"></div>
+            <div class="blob" style="width:220px;height:220px;top:38%;left:18%;background:#3fb950;opacity:0.08;"></div>
+        </div>
+        <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;"></canvas>
+        <div class="content text-center">
+            <div style="font-size:90px;margin-bottom:1.2rem;animation:float 3.5s ease-in-out infinite;" class="reveal">📚</div>
+            <h1 class="font-display reveal" style="font-size:clamp(2.4rem,5.5vw,4.2rem);font-weight:900;background:linear-gradient(135deg,#58a6ff,#bc8cff,#58a6ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-1px;margin-bottom:0.6rem;line-height:1.1;">Advanced Library System<span style="-webkit-text-fill-color:#3fb950;background:none;"></span></h1>
+            <p class="reveal" style="font-size:clamp(0.85rem,1.4vw,1.1rem);color:#8b949e;letter-spacing:5px;text-transform:uppercase;margin-bottom:2.5rem;">Data Structures &amp; Algorithms · Course Project</p>
+            <div class="reveal" style="display:flex;gap:2.5rem;justify-content:center;flex-wrap:wrap;">
+                <div style="text-align:center;">
+                    <p style="font-size:0.7rem;color:#6e7681;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.25rem;">Presented by</p>
+                    <p style="font-size:1rem;font-weight:600;color:#e6edf3;">Mohamed Talal</p>
+                </div>
+                <div style="width:1px;background:rgba(255,255,255,0.1);"></div>
+                <div style="text-align:center;">
+                    <p style="font-size:0.7rem;color:#6e7681;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.25rem;">Instructor</p>
+                    <p style="font-size:1rem;font-weight:600;color:#e6edf3;">Dr. Nahed Tawfik</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 2: PROJECT OVERVIEW ─────────────────────────────────── -->
+    <div class="slide slide-2" data-slide="2">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:380px;height:380px;top:-80px;right:-60px;background:#58a6ff;opacity:0.08;"></div>
+            <div class="blob" style="width:260px;height:260px;bottom:-60px;left:-40px;background:#bc8cff;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#58a6ff;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Introduction</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.9rem,3.8vw,2.8rem);font-weight:700;margin-bottom:1.5rem;color:#e6edf3;">What Is Advanced Library System?</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(88,166,255,0.15);border-radius:12px;padding:1.2rem 1.4rem;border-left:3px solid #58a6ff;">
+                    <p style="font-size:0.72rem;color:#58a6ff;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.5rem;">🎯 Purpose</p>
+                    <p style="font-size:0.92rem;color:#8b949e;line-height:1.6;">A full-stack library management system built to <strong style="color:#e6edf3;">demonstrate real-world applications</strong> of core data structures and algorithmic patterns in a Spring Boot + React environment.</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(188,140,255,0.15);border-radius:12px;padding:1.2rem 1.4rem;border-left:3px solid #bc8cff;">
+                    <p style="font-size:0.72rem;color:#bc8cff;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.5rem;">🏗️ Architecture</p>
+                    <p style="font-size:0.92rem;color:#8b949e;line-height:1.6;"><strong style="color:#e6edf3;">Backend:</strong> Java 17 · Spring Boot · Maven<br><strong style="color:#e6edf3;">Frontend:</strong> React + Vite · Tailwind CSS v4 · Zustand<br><strong style="color:#e6edf3;">Storage:</strong> JSON flat files (no database)</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(63,185,80,0.15);border-radius:12px;padding:1.2rem 1.4rem;border-left:3px solid #3fb950;">
+                    <p style="font-size:0.72rem;color:#3fb950;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.5rem;">📂 Data Model</p>
+                    <p style="font-size:0.92rem;color:#8b949e;line-height:1.6;">Two core entities: <strong style="color:#e6edf3;">Book</strong> (isbn, title, author, category, waitlist, currentBorrower) and <strong style="color:#e6edf3;">User</strong> (id, name, priority, borrowedBooks, readingGoal).</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:1.2rem 1.4rem;border-left:3px solid #6e7681;">
+                    <p style="font-size:0.72rem;color:#8b949e;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.5rem;">⚙️ Why JSON?</p>
+                    <p style="font-size:0.92rem;color:#8b949e;line-height:1.6;">Data persisted in <code style="color:#58a6ff;font-size:0.82rem;">books.json</code> and <code style="color:#58a6ff;font-size:0.82rem;">users.json</code> for full <strong style="color:#e6edf3;">transparency</strong>—every state change is human-readable, ideal for a DSA course demo.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 3: DSA STRUCTURES MAP ─────────────────────────────────── -->
+    <div class="slide slide-3" data-slide="3">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:350px;height:350px;top:-70px;left:-60px;background:#58a6ff;opacity:0.08;"></div>
+            <div class="blob" style="width:280px;height:280px;bottom:-60px;right:-50px;background:#3fb950;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#3fb950;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">DSA Overview</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.9rem,3.8vw,2.6rem);font-weight:700;margin-bottom:1.4rem;color:#e6edf3;">Six Core Data Structures</h2>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(88,166,255,0.18);border-radius:12px;padding:1rem 1.1rem;text-align:center;">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">🌳</div>
+                    <p style="font-weight:700;color:#58a6ff;font-size:0.9rem;margin-bottom:0.25rem;">Trie</p>
+                    <p style="font-size:0.75rem;color:#8b949e;">Book Search Index<br>Prefix autocomplete</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(63,185,80,0.18);border-radius:12px;padding:1rem 1.1rem;text-align:center;">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">🗂️</div>
+                    <p style="font-weight:700;color:#3fb950;font-size:0.9rem;margin-bottom:0.25rem;">HashMap (Books)</p>
+                    <p style="font-size:0.75rem;color:#8b949e;">ISBN → Book<br>O(1) lookup</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(188,140,255,0.18);border-radius:12px;padding:1rem 1.1rem;text-align:center;">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">👤</div>
+                    <p style="font-weight:700;color:#bc8cff;font-size:0.9rem;margin-bottom:0.25rem;">HashMap (Users)</p>
+                    <p style="font-size:0.75rem;color:#8b949e;">User ID → User<br>O(1) lookup</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(248,197,85,0.18);border-radius:12px;padding:1rem 1.1rem;text-align:center;">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">⏳</div>
+                    <p style="font-weight:700;color:#f8c555;font-size:0.9rem;margin-bottom:0.25rem;">PriorityQueue</p>
+                    <p style="font-size:0.75rem;color:#8b949e;">Book Waitlist<br>Priority-based order</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,121,114,0.18);border-radius:12px;padding:1rem 1.1rem;text-align:center;">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">📋</div>
+                    <p style="font-weight:700;color:#ff7972;font-size:0.9rem;margin-bottom:0.25rem;">ArrayList</p>
+                    <p style="font-size:0.75rem;color:#8b949e;">Borrowed Books<br>Per-user tracking</p>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:1rem 1.1rem;text-align:center;">
+                    <div style="font-size:1.8rem;margin-bottom:0.4rem;">🎯</div>
+                    <p style="font-weight:700;color:#8b949e;font-size:0.9rem;margin-bottom:0.25rem;">Int Counter</p>
+                    <p style="font-size:0.75rem;color:#8b949e;">Reading Goal<br>Capped progress</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 4: TRIE (BOOK SEARCH) ─────────────────────────────────── -->
+    <div class="slide slide-4" data-slide="4">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:400px;height:400px;top:-100px;right:-80px;background:#58a6ff;opacity:0.09;"></div>
+            <div class="blob" style="width:220px;height:220px;bottom:-50px;left:-30px;background:#bc8cff;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#58a6ff;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Structure 1 — BookTrie.java</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.2rem;color:#e6edf3;">Trie: Prefix-Based Book Search</h2>
+            <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:1.4rem;align-items:start;">
+                <div>
+                    <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.7rem;">
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,255,255,0.03);border:1px solid rgba(88,166,255,0.12);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">🔤</span>
+                            <div><span style="font-weight:600;color:#58a6ff;font-size:0.88rem;">insert(book)</span><span style="color:#8b949e;font-size:0.83rem;"> — O(L) where L = title length; titles normalized to lowercase before insertion.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,255,255,0.03);border:1px solid rgba(88,166,255,0.12);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">🔍</span>
+                            <div><span style="font-weight:600;color:#58a6ff;font-size:0.88rem;">search(prefix)</span><span style="color:#8b949e;font-size:0.83rem;"> — O(L + K): traverse L nodes for prefix, collect K matching books beneath.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,255,255,0.03);border:1px solid rgba(88,166,255,0.12);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">🗑️</span>
+                            <div><span style="font-weight:600;color:#58a6ff;font-size:0.88rem;">delete(book)</span><span style="color:#8b949e;font-size:0.83rem;"> — O(L); trie is only rebuilt on add, delete, or title update — not on every request.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">💡</span>
+                            <div><span style="font-weight:600;color:#e6edf3;font-size:0.88rem;">Why Trie?</span><span style="color:#8b949e;font-size:0.83rem;"> Enables autocomplete; a HashMap cannot efficiently support prefix queries without scanning all keys.</span></div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="reveal">
+                    <div class="code-block">
+<span class="code-comment">// Prefix search endpoint</span>
+<span class="code-keyword">GET</span> <span class="code-str">/search?prefix=cle</span>
+
+<span class="code-comment">// Returns books whose title
+// starts with "cle" e.g.:</span>
+[
+  { <span class="code-str">"title"</span>: <span class="code-str">"Clean Code"</span>,
+    <span class="code-str">"author"</span>: <span class="code-str">"R.C. Martin"</span>  },
+  { <span class="code-str">"title"</span>: <span class="code-str">"Clean Arch..."</span>  }
+]
+
+<span class="code-comment">// Complexity: O(L + K)
+// L = len("cle") = 3
+// K = 2 results</span>
+                    </div>
+                    <p style="font-size:0.7rem;color:#6e7681;margin-top:0.6rem;text-align:center;">API: GET /api/library/search?prefix={prefix}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 5: HASHMAP (BOOKS & USERS) ─────────────────────────────────── -->
+    <div class="slide slide-5" data-slide="5">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:360px;height:360px;top:-70px;left:-60px;background:#3fb950;opacity:0.08;"></div>
+            <div class="blob" style="width:240px;height:240px;bottom:-50px;right:-40px;background:#58a6ff;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#3fb950;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Structures 2 &amp; 3 — LibraryManager.java</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.3rem;color:#e6edf3;">HashMap: O(1) Book &amp; User Lookup</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+                <div class="reveal" style="background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.2);border-radius:14px;padding:1.3rem;">
+                    <p style="font-weight:700;color:#3fb950;font-size:0.95rem;margin-bottom:0.8rem;">📚 HashMap&lt;String, Book&gt;</p>
+                    <p style="font-size:0.82rem;color:#8b949e;margin-bottom:0.7rem;line-height:1.6;"><strong style="color:#e6edf3;">Key:</strong> ISBN (unique per book)<br><strong style="color:#e6edf3;">Invariant:</strong> Duplicate ISBN throws <code style="color:#3fb950;">DuplicateBookException</code></p>
+                    <div style="display:flex;flex-direction:column;gap:0.4rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(63,185,80,0.08);border-radius:6px;padding:0.35rem 0.7rem;">
+                            <span style="font-size:0.78rem;color:#e6edf3;">getBookByIsbn</span>
+                            <span style="font-size:0.78rem;font-weight:700;color:#3fb950;">avg O(1)</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(63,185,80,0.08);border-radius:6px;padding:0.35rem 0.7rem;">
+                            <span style="font-size:0.78rem;color:#e6edf3;">addBook</span>
+                            <span style="font-size:0.78rem;font-weight:700;color:#3fb950;">avg O(1)</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(63,185,80,0.08);border-radius:6px;padding:0.35rem 0.7rem;">
+                            <span style="font-size:0.78rem;color:#e6edf3;">removeBook</span>
+                            <span style="font-size:0.78rem;font-weight:700;color:#3fb950;">avg O(1)</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal" style="background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.2);border-radius:14px;padding:1.3rem;">
+                    <p style="font-weight:700;color:#58a6ff;font-size:0.95rem;margin-bottom:0.8rem;">👤 HashMap&lt;String, User&gt;</p>
+                    <p style="font-size:0.82rem;color:#8b949e;margin-bottom:0.7rem;line-height:1.6;"><strong style="color:#e6edf3;">Key:</strong> User ID (UUID)<br><strong style="color:#e6edf3;">Known Bottleneck:</strong> login scans all users by email — <code style="color:#ff7972;">O(N)</code></p>
+                    <div style="display:flex;flex-direction:column;gap:0.4rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(88,166,255,0.08);border-radius:6px;padding:0.35rem 0.7rem;">
+                            <span style="font-size:0.78rem;color:#e6edf3;">register / update</span>
+                            <span style="font-size:0.78rem;font-weight:700;color:#58a6ff;">avg O(1)</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(88,166,255,0.08);border-radius:6px;padding:0.35rem 0.7rem;">
+                            <span style="font-size:0.78rem;color:#e6edf3;">getUserById</span>
+                            <span style="font-size:0.78rem;font-weight:700;color:#58a6ff;">avg O(1)</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,121,114,0.15);border-radius:6px;padding:0.35rem 0.7rem;">
+                            <span style="font-size:0.78rem;color:#e6edf3;">login (by email)</span>
+                            <span style="font-size:0.78rem;font-weight:700;color:#ff7972;">O(N) ⚠️</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 6: PRIORITY QUEUE (WAITLIST) ─────────────────────────────────── -->
+    <div class="slide slide-6" data-slide="6">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:380px;height:380px;top:-80px;right:-70px;background:#f8c555;opacity:0.07;"></div>
+            <div class="blob" style="width:250px;height:250px;bottom:-50px;left:-40px;background:#bc8cff;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#f8c555;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Structure 4 — Book.java</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.2rem;color:#e6edf3;">PriorityQueue: Fair Book Waitlist</h2>
+            <div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:1.3rem;align-items:start;">
+                <div>
+                    <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.7rem;">
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.15);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">📌</span>
+                            <div><strong style="color:#f8c555;font-size:0.88rem;">Ordering rule:</strong><span style="color:#8b949e;font-size:0.83rem;"> Lower <code style="color:#f8c555;">User.priority</code> integer = higher queue priority. Ordering delegates to <code style="color:#f8c555;">User.compareTo()</code>.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.15);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">➕</span>
+                            <div><strong style="color:#f8c555;font-size:0.88rem;">addToWaitlist(user)</strong><span style="color:#8b949e;font-size:0.83rem;"> — O(log N); heap sifts up to maintain min-heap invariant on priority field.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.15);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">✅</span>
+                            <div><strong style="color:#f8c555;font-size:0.88rem;">getNextInLine()</strong><span style="color:#8b949e;font-size:0.83rem;"> — O(log N); polls root (highest priority), re-heapifies. Called automatically on every book return.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:0.8rem 1rem;">
+                            <span style="font-size:1.1rem;">🔒</span>
+                            <div><strong style="color:#e6edf3;font-size:0.88rem;">Invariant:</strong><span style="color:#8b949e;font-size:0.83rem;"> Queue order always respects <code style="color:#e6edf3;">User.priority</code>; no user can skip ahead arbitrarily.</span></div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="reveal" style="background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.18);border-radius:14px;padding:1.2rem;text-align:center;">
+                    <p style="font-size:0.72rem;color:#f8c555;text-transform:uppercase;letter-spacing:3px;margin-bottom:1rem;">Min-Heap Snapshot</p>
+                    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                        <div style="background:rgba(248,197,85,0.2);border-radius:8px;padding:0.5rem;font-size:0.82rem;color:#f8c555;font-weight:700;">Priority 1 · Alice (Root)</div>
+                        <div style="display:flex;gap:0.5rem;">
+                            <div style="flex:1;background:rgba(248,197,85,0.1);border-radius:8px;padding:0.4rem;font-size:0.76rem;color:#8b949e;">Priority 2 · Bob</div>
+                            <div style="flex:1;background:rgba(248,197,85,0.1);border-radius:8px;padding:0.4rem;font-size:0.76rem;color:#8b949e;">Priority 3 · Carol</div>
+                        </div>
+                    </div>
+                    <p style="font-size:0.72rem;color:#6e7681;margin-top:0.8rem;">On return → Alice promoted O(log N)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 7: ARRAYLIST ─────────────────────────────────── -->
+    <div class="slide slide-7" data-slide="7">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:350px;height:350px;top:-70px;left:-60px;background:#ff7972;opacity:0.07;"></div>
+            <div class="blob" style="width:230px;height:230px;bottom:-50px;right:-40px;background:#58a6ff;opacity:0.06;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#ff7972;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Structure 5 — User.java</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.3rem;color:#e6edf3;">ArrayList: Tracking Borrowed Books</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+                <div>
+                    <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.8rem;">
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,121,114,0.06);border:1px solid rgba(255,121,114,0.15);border-radius:10px;padding:0.85rem 1rem;">
+                            <span>📋</span>
+                            <div><strong style="color:#ff7972;font-size:0.88rem;">Purpose:</strong><span style="color:#8b949e;font-size:0.83rem;"> Each <code style="color:#ff7972;">User</code> object holds a <code style="color:#ff7972;">List&lt;Book&gt; borrowedBooks</code> — tracks currently checked-out items.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,121,114,0.06);border:1px solid rgba(255,121,114,0.15);border-radius:10px;padding:0.85rem 1rem;">
+                            <span>➕</span>
+                            <div><strong style="color:#ff7972;font-size:0.88rem;">add (borrow):</strong><span style="color:#8b949e;font-size:0.83rem;"> Amortized O(1) — ArrayList appends to internal array, doubling capacity only when full.</span></div>
+                        </li>
+                        <li class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;background:rgba(255,121,114,0.06);border:1px solid rgba(255,121,114,0.15);border-radius:10px;padding:0.85rem 1rem;">
+                            <span>🔍</span>
+                            <div><strong style="color:#ff7972;font-size:0.88rem;">remove by ISBN (return):</strong><span style="color:#8b949e;font-size:0.83rem;"> O(M) linear scan over borrowed list of size M — acceptable since M stays small per user.</span></div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:1.2rem;">
+                    <p style="font-size:0.72rem;color:#8b949e;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.8rem;">User JSON Record</p>
+                    <div class="code-block" style="font-size:0.75rem;">
+{
+  <span class="code-str">"id"</span>: <span class="code-str">"uuid-abc-123"</span>,
+  <span class="code-str">"name"</span>: <span class="code-str">"Alice"</span>,
+  <span class="code-str">"priority"</span>: <span class="code-num">1</span>,
+  <span class="code-str">"borrowedBooks"</span>: [
+    { <span class="code-str">"isbn"</span>: <span class="code-str">"978..."</span>,
+      <span class="code-str">"title"</span>: <span class="code-str">"Clean Code"</span> }
+  ],
+  <span class="code-str">"readingGoal"</span>: <span class="code-num">5</span>,
+  <span class="code-str">"booksRead"</span>: <span class="code-num">2</span>
+}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 8: BORROW WORKFLOW ─────────────────────────────────── -->
+    <div class="slide slide-8" data-slide="8">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:360px;height:360px;top:-80px;right:-70px;background:#58a6ff;opacity:0.09;"></div>
+            <div class="blob" style="width:250px;height:250px;bottom:-50px;left:-30px;background:#3fb950;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#58a6ff;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Algorithmic Workflow 1</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.3rem;color:#e6edf3;">Borrow Algorithm: Two-Path Logic</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+                <div>
+                    <p class="reveal" style="font-size:0.8rem;color:#8b949e;margin-bottom:0.8rem;">POST /borrow/{isbn} · Body: User</p>
+                    <div style="position:relative;padding-left:3rem;">
+                        <div class="timeline-line" style="left:14px;"></div>
+                        <div class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;margin-bottom:0.9rem;">
+                            <div class="timeline-dot" style="margin-left:-22px;"></div>
+                            <div style="background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.15);border-radius:8px;padding:0.6rem 0.9rem;flex:1;">
+                                <p style="font-size:0.82rem;font-weight:600;color:#58a6ff;margin-bottom:0.2rem;">Step 1 — HashMap lookup</p>
+                                <p style="font-size:0.77rem;color:#8b949e;">books.get(isbn) → O(1) avg</p>
+                            </div>
+                        </div>
+                        <div class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;margin-bottom:0.9rem;">
+                            <div class="timeline-dot" style="margin-left:-22px;background:#3fb950;box-shadow:0 0 10px rgba(63,185,80,0.7);"></div>
+                            <div style="background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.15);border-radius:8px;padding:0.6rem 0.9rem;flex:1;">
+                                <p style="font-size:0.82rem;font-weight:600;color:#3fb950;margin-bottom:0.2rem;">Path A — Book available</p>
+                                <p style="font-size:0.77rem;color:#8b949e;">Set currentBorrower + push to borrowedBooks<br><strong style="color:#3fb950;">Total: O(1)</strong></p>
+                            </div>
+                        </div>
+                        <div class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;">
+                            <div class="timeline-dot" style="margin-left:-22px;background:#f8c555;box-shadow:0 0 10px rgba(248,197,85,0.7);"></div>
+                            <div style="background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.15);border-radius:8px;padding:0.6rem 0.9rem;flex:1;">
+                                <p style="font-size:0.82rem;font-weight:600;color:#f8c555;margin-bottom:0.2rem;">Path B — Book unavailable</p>
+                                <p style="font-size:0.77rem;color:#8b949e;">Push user to PriorityQueue waitlist<br><strong style="color:#f8c555;">Total: O(log N)</strong></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.2rem;">
+                    <p style="font-size:0.72rem;color:#8b949e;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.9rem;">Availability Invariant</p>
+                    <div style="display:flex;flex-direction:column;gap:0.6rem;margin-bottom:1rem;">
+                        <div style="background:rgba(63,185,80,0.1);border-radius:8px;padding:0.6rem 0.8rem;">
+                            <p style="font-size:0.8rem;color:#3fb950;font-weight:600;">available = true</p>
+                            <p style="font-size:0.75rem;color:#8b949e;">→ currentBorrower == null</p>
+                        </div>
+                        <div style="background:rgba(255,121,114,0.1);border-radius:8px;padding:0.6rem 0.8rem;">
+                            <p style="font-size:0.8rem;color:#ff7972;font-weight:600;">available = false</p>
+                            <p style="font-size:0.75rem;color:#8b949e;">→ currentBorrower != null</p>
+                        </div>
+                    </div>
+                    <p style="font-size:0.76rem;color:#6e7681;line-height:1.5;">These two fields must remain consistent at all times. The system enforces this through the borrow/return operations exclusively.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 9: RETURN WORKFLOW ─────────────────────────────────── -->
+    <div class="slide slide-9" data-slide="9">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:370px;height:370px;top:-80px;left:-60px;background:#bc8cff;opacity:0.08;"></div>
+            <div class="blob" style="width:240px;height:240px;bottom:-50px;right:-40px;background:#3fb950;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#bc8cff;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Algorithmic Workflow 2</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.3rem;color:#e6edf3;">Return Algorithm: 3-Step Cascade</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:start;">
+                <div>
+                    <p class="reveal" style="font-size:0.8rem;color:#8b949e;margin-bottom:0.8rem;">POST /return/{isbn}</p>
+                    <div style="position:relative;padding-left:3rem;">
+                        <div class="timeline-line" style="left:14px;background:linear-gradient(to bottom,#bc8cff,#3fb950);"></div>
+                        <div class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;margin-bottom:0.9rem;">
+                            <div class="timeline-dot" style="margin-left:-22px;background:#ff7972;box-shadow:0 0 10px rgba(255,121,114,0.7);"></div>
+                            <div style="background:rgba(255,121,114,0.06);border:1px solid rgba(255,121,114,0.15);border-radius:8px;padding:0.6rem 0.9rem;flex:1;">
+                                <p style="font-size:0.82rem;font-weight:600;color:#ff7972;margin-bottom:0.2rem;">Step 1 — Remove from borrowed list</p>
+                                <p style="font-size:0.77rem;color:#8b949e;">Linear scan over user's borrowedBooks<br><strong style="color:#ff7972;">O(M)</strong> where M = borrowed count</p>
+                            </div>
+                        </div>
+                        <div class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;margin-bottom:0.9rem;">
+                            <div class="timeline-dot" style="margin-left:-22px;background:#f8c555;box-shadow:0 0 10px rgba(248,197,85,0.7);"></div>
+                            <div style="background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.15);border-radius:8px;padding:0.6rem 0.9rem;flex:1;">
+                                <p style="font-size:0.82rem;font-weight:600;color:#f8c555;margin-bottom:0.2rem;">Step 2 — Promote from waitlist</p>
+                                <p style="font-size:0.77rem;color:#8b949e;">PriorityQueue.poll() if waitlist non-empty<br><strong style="color:#f8c555;">O(log N)</strong></p>
+                            </div>
+                        </div>
+                        <div class="reveal" style="display:flex;gap:0.8rem;align-items:flex-start;">
+                            <div class="timeline-dot" style="margin-left:-22px;background:#3fb950;box-shadow:0 0 10px rgba(63,185,80,0.7);"></div>
+                            <div style="background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.15);border-radius:8px;padding:0.6rem 0.9rem;flex:1;">
+                                <p style="font-size:0.82rem;font-weight:600;color:#3fb950;margin-bottom:0.2rem;">Step 3 — Increment booksRead</p>
+                                <p style="font-size:0.77rem;color:#8b949e;">Capped at readingGoal if goal is set<br><strong style="color:#3fb950;">O(1)</strong></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal" style="background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.18);border-radius:14px;padding:1.2rem;">
+                    <p style="font-size:0.72rem;color:#3fb950;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.8rem;">Reading Goal Logic</p>
+                    <div class="code-block" style="font-size:0.76rem;margin-bottom:0.8rem;">
+<span class="code-keyword">if</span> (user.readingGoal != <span class="code-num">null</span>) {
+  user.booksRead = <span class="code-fn">Math.min</span>(
+    user.booksRead + <span class="code-num">1</span>,
+    user.readingGoal
+  );
+} <span class="code-keyword">else</span> {
+  user.booksRead++;
+}
+                    </div>
+                    <div style="background:rgba(63,185,80,0.1);border-radius:8px;padding:0.6rem 0.8rem;">
+                        <p style="font-size:0.77rem;color:#8b949e;line-height:1.5;">Frontend progress bar:<br><code style="color:#3fb950;">booksRead / readingGoal × 100%</code></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 10: COMPLEXITY SUMMARY ─────────────────────────────────── -->
+    <div class="slide slide-10" data-slide="10">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:420px;height:420px;top:-100px;right:-80px;background:#58a6ff;opacity:0.10;"></div>
+            <div class="blob" style="width:280px;height:280px;bottom:-60px;left:-50px;background:#bc8cff;opacity:0.08;"></div>
+            <div class="blob" style="width:180px;height:180px;top:35%;left:10%;background:#3fb950;opacity:0.06;"></div>
+        </div>
+        <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1;"></canvas>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#58a6ff;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Big-O Summary</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.2rem;color:#e6edf3;">Time Complexity at a Glance</h2>
+            <div class="reveal" style="overflow:hidden;border-radius:14px;border:1px solid rgba(255,255,255,0.08);">
+                <table style="width:100%;border-collapse:collapse;font-size:0.83rem;">
+                    <thead>
+                        <tr style="background:rgba(88,166,255,0.12);">
+                            <th style="text-align:left;padding:0.7rem 1rem;color:#58a6ff;font-weight:600;border-bottom:1px solid rgba(255,255,255,0.08);">Operation</th>
+                            <th style="text-align:center;padding:0.7rem 1rem;color:#58a6ff;font-weight:600;border-bottom:1px solid rgba(255,255,255,0.08);">Structure</th>
+                            <th style="text-align:center;padding:0.7rem 1rem;color:#58a6ff;font-weight:600;border-bottom:1px solid rgba(255,255,255,0.08);">Complexity</th>
+                            <th style="text-align:center;padding:0.7rem 1rem;color:#58a6ff;font-weight:600;border-bottom:1px solid rgba(255,255,255,0.08);">Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                            <td style="padding:0.6rem 1rem;color:#e6edf3;">ISBN book lookup</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#3fb950;">HashMap</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;font-weight:700;color:#3fb950;">O(1) avg</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#6e7681;">Best case</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);">
+                            <td style="padding:0.6rem 1rem;color:#e6edf3;">Borrow (available)</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#3fb950;">HashMap + List</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;font-weight:700;color:#3fb950;">O(1)</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#6e7681;">Fast path</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                            <td style="padding:0.6rem 1rem;color:#e6edf3;">Join waitlist</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#f8c555;">PriorityQueue</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;font-weight:700;color:#f8c555;">O(log N)</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#6e7681;">N = waitlist size</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02);">
+                            <td style="padding:0.6rem 1rem;color:#e6edf3;">Return book</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#ff7972;">List + PQ</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;font-weight:700;color:#f8c555;">O(M + log N)</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#6e7681;">M = borrowed count</td>
+                        </tr>
+                        <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+                            <td style="padding:0.6rem 1rem;color:#e6edf3;">Prefix search</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#58a6ff;">Trie</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;font-weight:700;color:#58a6ff;">O(L + K)</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#6e7681;">L = prefix, K = results</td>
+                        </tr>
+                        <tr style="background:rgba(255,121,114,0.07);">
+                            <td style="padding:0.6rem 1rem;color:#e6edf3;">Login (by email)</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#ff7972;">HashMap scan</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;font-weight:700;color:#ff7972;">O(N) ⚠️</td>
+                            <td style="padding:0.6rem 1rem;text-align:center;color:#6e7681;">Known bottleneck</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 11: FULL STACK OVERVIEW ─────────────────────────────────── -->
+    <div class="slide slide-11" data-slide="11">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:360px;height:360px;top:-70px;left:-50px;background:#3fb950;opacity:0.08;"></div>
+            <div class="blob" style="width:260px;height:260px;bottom:-50px;right:-40px;background:#58a6ff;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#3fb950;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Application Layer</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.3rem;color:#e6edf3;">Full-Stack Architecture &amp; API</h2>
+            <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:1.3rem;align-items:start;">
+                <div>
+                    <p class="reveal" style="font-size:0.78rem;color:#8b949e;margin-bottom:0.7rem;">Base URL: <code style="color:#58a6ff;">http://localhost:8080/api/library</code></p>
+                    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                        <div class="reveal" style="display:flex;gap:0.6rem;align-items:center;background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.15);border-radius:8px;padding:0.5rem 0.8rem;">
+                            <span style="font-size:0.72rem;font-weight:700;background:rgba(63,185,80,0.2);color:#3fb950;border-radius:4px;padding:0.15rem 0.45rem;">GET</span>
+                            <span style="font-size:0.82rem;color:#e6edf3;">/books &nbsp;·&nbsp; /book/{isbn} &nbsp;·&nbsp; /search?prefix=</span>
+                        </div>
+                        <div class="reveal" style="display:flex;gap:0.6rem;align-items:center;background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.15);border-radius:8px;padding:0.5rem 0.8rem;">
+                            <span style="font-size:0.72rem;font-weight:700;background:rgba(88,166,255,0.2);color:#58a6ff;border-radius:4px;padding:0.15rem 0.45rem;">POST</span>
+                            <span style="font-size:0.82rem;color:#e6edf3;">/register &nbsp;·&nbsp; /login &nbsp;·&nbsp; /borrow/{isbn} &nbsp;·&nbsp; /return/{isbn} &nbsp;·&nbsp; /add</span>
+                        </div>
+                        <div class="reveal" style="display:flex;gap:0.6rem;align-items:center;background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.15);border-radius:8px;padding:0.5rem 0.8rem;">
+                            <span style="font-size:0.72rem;font-weight:700;background:rgba(248,197,85,0.2);color:#f8c555;border-radius:4px;padding:0.15rem 0.45rem;">PATCH</span>
+                            <span style="font-size:0.82rem;color:#e6edf3;">/update/{isbn} &nbsp;·&nbsp; /updateUser/{id}</span>
+                        </div>
+                        <div class="reveal" style="display:flex;gap:0.6rem;align-items:center;background:rgba(255,121,114,0.06);border:1px solid rgba(255,121,114,0.15);border-radius:8px;padding:0.5rem 0.8rem;">
+                            <span style="font-size:0.72rem;font-weight:700;background:rgba(255,121,114,0.2);color:#ff7972;border-radius:4px;padding:0.15rem 0.45rem;">DELETE</span>
+                            <span style="font-size:0.82rem;color:#e6edf3;">/delete/{isbn}</span>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="reveal" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.1rem;margin-bottom:0.8rem;">
+                        <p style="font-size:0.72rem;color:#8b949e;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.7rem;">Frontend Routes</p>
+                        <div style="display:flex;flex-direction:column;gap:0.35rem;font-size:0.79rem;">
+                            <span style="color:#58a6ff;">/ · /library · /dashboard</span>
+                            <span style="color:#58a6ff;">/profile · /auth</span>
+                            <span style="color:#6e7681;">/privacy · /terms · /contact · /help</span>
+                        </div>
+                    </div>
+                    <div class="reveal" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1.1rem;">
+                        <p style="font-size:0.72rem;color:#8b949e;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.7rem;">State Management</p>
+                        <p style="font-size:0.8rem;color:#8b949e;line-height:1.5;"><strong style="color:#e6edf3;">Zustand</strong> store: isLoggedIn, user, bookmarks.<br>login / logout / updateUser actions.<br>Framer Motion for page transitions.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 12: KEY INVARIANTS ─────────────────────────────────── -->
+    <div class="slide slide-12" data-slide="12">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:380px;height:380px;top:-80px;right:-70px;background:#bc8cff;opacity:0.09;"></div>
+            <div class="blob" style="width:240px;height:240px;bottom:-50px;left:-40px;background:#f8c555;opacity:0.07;"></div>
+        </div>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#bc8cff;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Correctness</p>
+            <h2 class="font-display reveal" style="font-size:clamp(1.8rem,3.5vw,2.5rem);font-weight:700;margin-bottom:1.3rem;color:#e6edf3;">Key System Invariants</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                <div class="reveal" style="background:rgba(88,166,255,0.06);border:1px solid rgba(88,166,255,0.18);border-radius:12px;padding:1.1rem 1.2rem;">
+                    <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;">
+                        <span style="font-size:1.2rem;">🔑</span>
+                        <p style="font-weight:700;color:#58a6ff;font-size:0.9rem;">ISBN Uniqueness</p>
+                    </div>
+                    <p style="font-size:0.82rem;color:#8b949e;line-height:1.6;">Every ISBN maps to exactly one Book entry in the HashMap. Attempting to add a duplicate throws <code style="color:#58a6ff;">DuplicateBookException</code>.</p>
+                </div>
+                <div class="reveal" style="background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.18);border-radius:12px;padding:1.1rem 1.2rem;">
+                    <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;">
+                        <span style="font-size:1.2rem;">🔗</span>
+                        <p style="font-weight:700;color:#3fb950;font-size:0.9rem;">Availability Consistency</p>
+                    </div>
+                    <p style="font-size:0.82rem;color:#8b949e;line-height:1.6;"><code style="color:#3fb950;">available == true</code> ↔ <code style="color:#3fb950;">currentBorrower == null</code>.<br><code style="color:#ff7972;">available == false</code> ↔ <code style="color:#ff7972;">currentBorrower != null</code>. Enforced through borrow/return only.</p>
+                </div>
+                <div class="reveal" style="background:rgba(248,197,85,0.06);border:1px solid rgba(248,197,85,0.18);border-radius:12px;padding:1.1rem 1.2rem;">
+                    <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;">
+                        <span style="font-size:1.2rem;">📊</span>
+                        <p style="font-weight:700;color:#f8c555;font-size:0.9rem;">Waitlist Ordering</p>
+                    </div>
+                    <p style="font-size:0.82rem;color:#8b949e;line-height:1.6;">PriorityQueue always maintains order per <code style="color:#f8c555;">User.compareTo(priority)</code>. No user can bypass a higher-priority user in the queue.</p>
+                </div>
+                <div class="reveal" style="background:rgba(63,185,80,0.06);border:1px solid rgba(63,185,80,0.18);border-radius:12px;padding:1.1rem 1.2rem;">
+                    <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;">
+                        <span style="font-size:1.2rem;">📈</span>
+                        <p style="font-weight:700;color:#3fb950;font-size:0.9rem;">Reading Goal Cap</p>
+                    </div>
+                    <p style="font-size:0.82rem;color:#8b949e;line-height:1.6;"><code style="color:#3fb950;">booksRead</code> never exceeds <code style="color:#3fb950;">readingGoal</code> when a goal is set. Capping uses <code style="color:#3fb950;">Math.min(booksRead + 1, readingGoal)</code>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 13: KEY TAKEAWAYS ─────────────────────────────────── -->
+    <div class="slide slide-13" data-slide="13">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:450px;height:450px;top:-110px;right:-90px;background:#58a6ff;opacity:0.12;"></div>
+            <div class="blob" style="width:300px;height:300px;bottom:-70px;left:-60px;background:#bc8cff;opacity:0.10;"></div>
+            <div class="blob" style="width:200px;height:200px;top:40%;left:5%;background:#3fb950;opacity:0.08;"></div>
+        </div>
+        <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1;"></canvas>
+        <div class="content">
+            <p class="reveal" style="font-size:0.72rem;color:#58a6ff;text-transform:uppercase;letter-spacing:4px;margin-bottom:0.5rem;">Conclusion</p>
+            <h2 class="font-display reveal" style="font-size:clamp(2rem,4vw,3rem);font-weight:700;margin-bottom:1.5rem;background:linear-gradient(135deg,#58a6ff,#bc8cff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">3 Key Takeaways</h2>
+            <div style="display:flex;flex-direction:column;gap:1rem;">
+                <div class="reveal" style="display:flex;gap:1rem;align-items:flex-start;background:rgba(88,166,255,0.07);border:1px solid rgba(88,166,255,0.2);border-left:4px solid #58a6ff;border-radius:12px;padding:1.1rem 1.3rem;">
+                    <div style="font-size:1.6rem;min-width:2.2rem;text-align:center;">1️⃣</div>
+                    <div>
+                        <p style="font-weight:700;color:#58a6ff;font-size:0.95rem;margin-bottom:0.3rem;">Right structure for the right job</p>
+                        <p style="font-size:0.85rem;color:#8b949e;line-height:1.6;">HashMap gives O(1) lookup for ISBN/ID queries; Trie powers prefix search that a HashMap alone cannot; PriorityQueue enforces priority-ordered waitlists automatically — each data structure was chosen because of its algorithmic properties, not convenience.</p>
+                    </div>
+                </div>
+                <div class="reveal" style="display:flex;gap:1rem;align-items:flex-start;background:rgba(63,185,80,0.07);border:1px solid rgba(63,185,80,0.2);border-left:4px solid #3fb950;border-radius:12px;padding:1.1rem 1.3rem;">
+                    <div style="font-size:1.6rem;min-width:2.2rem;text-align:center;">2️⃣</div>
+                    <div>
+                        <p style="font-weight:700;color:#3fb950;font-size:0.95rem;margin-bottom:0.3rem;">Invariants prevent silent bugs</p>
+                        <p style="font-size:0.85rem;color:#8b949e;line-height:1.6;">The availability flag, ISBN uniqueness constraint, and booksRead cap are enforced as invariants — not ad-hoc checks. Stating and maintaining invariants is what separates a reliable system from one that works "most of the time."</p>
+                    </div>
+                </div>
+                <div class="reveal" style="display:flex;gap:1rem;align-items:flex-start;background:rgba(248,197,85,0.07);border:1px solid rgba(248,197,85,0.2);border-left:4px solid #f8c555;border-radius:12px;padding:1.1rem 1.3rem;">
+                    <div style="font-size:1.6rem;min-width:2.2rem;text-align:center;">3️⃣</div>
+                    <div>
+                        <p style="font-weight:700;color:#f8c555;font-size:0.95rem;margin-bottom:0.3rem;">Every bottleneck has a DSA fix</p>
+                        <p style="font-size:0.85rem;color:#8b949e;line-height:1.6;">The O(N) email scan is not a business rule — it is a data structure decision. A second email-keyed HashMap eliminates it instantly. Identifying and naming such bottlenecks (then knowing the fix) is the core skill this course develops.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── SLIDE 14: THANK YOU ─────────────────────────────────── -->
+    <div class="slide slide-14" data-slide="14">
+        <div class="gradient-mesh">
+            <div class="blob" style="width:520px;height:520px;top:-130px;right:-100px;background:#58a6ff;opacity:0.14;"></div>
+            <div class="blob" style="width:360px;height:360px;bottom:-80px;left:-80px;background:#bc8cff;opacity:0.12;"></div>
+            <div class="blob" style="width:220px;height:220px;top:35%;left:12%;background:#3fb950;opacity:0.09;"></div>
+        </div>
+        <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;"></canvas>
+        <div class="content text-center">
+            <div style="font-size:80px;margin-bottom:1rem;animation:float 3.5s ease-in-out infinite;" class="reveal">🎓</div>
+            <h1 class="font-display reveal" style="font-size:clamp(2.4rem,5.5vw,4rem);font-weight:900;background:linear-gradient(135deg,#58a6ff,#bc8cff,#3fb950);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-1px;margin-bottom:0.7rem;">Thank You</h1>
+            <p class="reveal" style="font-size:clamp(0.85rem,1.4vw,1rem);color:#8b949e;letter-spacing:4px;text-transform:uppercase;margin-bottom:2.2rem;">Questions &amp; Discussion Welcome</p>
+            <div class="reveal" style="display:inline-flex;gap:1.5rem;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:1rem 2rem;flex-wrap:wrap;justify-content:center;">
+                <div style="text-align:center;">
+                    <p style="font-size:0.7rem;color:#6e7681;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.25rem;">Presented by</p>
+                    <p style="font-size:0.95rem;font-weight:600;color:#e6edf3;">Mohamed Talal</p>
+                </div>
+                <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+                <div style="text-align:center;">
+                    <p style="font-size:0.7rem;color:#6e7681;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.25rem;">Instructor</p>
+                    <p style="font-size:0.95rem;font-weight:600;color:#e6edf3;">Dr. Nahed Tawfik</p>
+                </div>
+                <div style="width:1px;background:rgba(255,255,255,0.08);"></div>
+                <div style="text-align:center;">
+                    <p style="font-size:0.7rem;color:#6e7681;text-transform:uppercase;letter-spacing:3px;margin-bottom:0.25rem;">Project</p>
+                    <p style="font-size:0.95rem;font-weight:600;color:#3fb950;">Advanced Library System</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav-controls">
+    <button class="nav-btn" onclick="changeSlide(-1)">&#8249;</button>
+    <div class="slide-dots" id="dots"></div>
+    <button class="nav-btn" onclick="changeSlide(1)">&#8250;</button>
+    <span class="slide-counter" id="counter">1 / 14</span>
+</div>
+
+<script>
+    let current = 1;
+    const total = document.querySelectorAll('.slide').length;
+    const dotsContainer = document.getElementById('dots');
+    const counter = document.getElementById('counter');
+    for (let i = 1; i <= total; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'dot' + (i === 1 ? ' active' : '');
+        dot.onclick = () => goToSlide(i);
+        dotsContainer.appendChild(dot);
+    }
+    function goToSlide(n) {
+        const prev = document.querySelector('.slide.active');
+        const next = document.querySelector('.slide[data-slide="' + n + '"]');
+        if (prev) prev.classList.remove('active');
+        if (next) { next.classList.add('active'); animateSlide(next); }
+        current = n; updateNav();
+    }
+    function changeSlide(dir) { let next = current + dir; if (next < 1) next = total; if (next > total) next = 1; goToSlide(next); }
+    function updateNav() {
+        document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i + 1 === current));
+        counter.textContent = current + ' / ' + total;
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); }
+    });
+    let touchStartX = 0;
+    document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+    document.addEventListener('touchend', (e) => { const diff = touchStartX - e.changedTouches[0].clientX; if (Math.abs(diff) > 50) changeSlide(diff > 0 ? 1 : -1); });
+
+    function animateSlide(slide) {
+        slide.querySelectorAll('.reveal').forEach((el, i) => {
+            el.style.transition = 'none';
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.offsetHeight;
+            const delay = i * 0.08;
+            el.style.transition = 'opacity 0.38s ease ' + delay + 's, transform 0.38s ease ' + delay + 's';
+            el.style.opacity = '1';
+            el.style.transform = 'translateY(0px)';
+        });
+        animateSlideEffects(slide);
+    }
+
+    function animateSlideEffects(slide) {
+        slide.querySelectorAll('[data-count]:not(.counted)').forEach(el => {
+            el.classList.add('counted');
+            const target = parseInt(el.dataset.count);
+            const suffix = el.dataset.suffix || '', prefix = el.dataset.prefix || '';
+            let cur = 0; const step = target / 40;
+            const timer = setInterval(() => { cur += step; if (cur >= target) { cur = target; clearInterval(timer); } el.textContent = prefix + Math.round(cur).toLocaleString() + suffix; }, 30);
+        });
+        slide.querySelectorAll('.bar-fill:not(.fill-init)').forEach((bar, i) => {
+            bar.classList.add('fill-init');
+            bar.style.width = '0%'; bar.style.transition = 'width 0.6s ease ' + (i * 0.1) + 's'; bar.offsetHeight; bar.style.width = bar.dataset.width + '%';
+        });
+    }
+
+    document.addEventListener('mousemove', (e) => {
+        const spotlight = document.querySelector('.mouse-spotlight');
+        if (spotlight) spotlight.style.background = 'radial-gradient(600px circle at ' + e.clientX + 'px ' + e.clientY + 'px, rgba(88,166,255,0.06), transparent 40%)';
+    });
+
+    (function() {
+        let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+        const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+        document.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+        (function tick() {
+            const ox = (mouseX - cx) / cx, oy = (mouseY - cy) / cy;
+            document.querySelectorAll('.deco-shape').forEach(shape => {
+                const speed = parseFloat(shape.dataset.speed) || 0.03;
+                shape.style.transform = 'translate(' + (ox * speed * 100) + 'px, ' + (oy * speed * 100) + 'px)';
+            });
+            requestAnimationFrame(tick);
+        })();
+    })();
+
+    window.initParticles = function(canvas, options) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+        const interactive = options.interactive !== false;
+        const count = options.count || (interactive ? 55 : 18);
+        let mx = -1000, my = -1000;
+        const particles = Array.from({ length: count }, () => ({
+            x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+            vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+            size: Math.random() * 2.5 + 0.8, alpha: Math.random() * 0.3 + 0.1
+        }));
+        if (interactive) {
+            canvas.addEventListener('mousemove', (e) => { const rect = canvas.getBoundingClientRect(); mx = e.clientX - rect.left; my = e.clientY - rect.top; });
+            canvas.addEventListener('mouseleave', () => { mx = -1000; my = -1000; });
+        }
+        (function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                if (interactive) { const dx = p.x - mx, dy = p.y - my, dist = Math.sqrt(dx*dx+dy*dy); if (dist < 120) { const force = (120-dist)/120*2; p.vx += (dx/dist)*force*0.1; p.vy += (dy/dist)*force*0.1; } }
+                p.vx *= 0.98; p.vy *= 0.98; p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+                ctx.fillStyle = 'rgba(88,166,255,' + p.alpha + ')'; ctx.fill();
+            });
+            requestAnimationFrame(animate);
+        })();
+    };
+    document.querySelectorAll('.particle-canvas').forEach(c => window.initParticles(c, { interactive: true, count: 55 }));
+    document.querySelectorAll('.particle-canvas-ambient').forEach(c => window.initParticles(c, { interactive: false, count: 18 }));
+
+    try { animateSlide(document.querySelector('.slide.active')); } catch(e) { console.warn(e); }
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+package com.library.exceptions;
+
+public class DuplicateUserException extends RuntimeException {
+    public DuplicateUserException(String email) {
+        super("User with email " + email + " already exists.");
+    }
+}
