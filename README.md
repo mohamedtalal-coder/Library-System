@@ -1,4 +1,4 @@
-# LibrarySystemFixed (DSA Focus)
+# LibrarySystem (DSA Focus)
 
 This project is a library system designed to demonstrate data structures and algorithmic behavior in a realistic application. The emphasis is on the core structures, their invariants, and time complexity, while the UI and API serve as a driver for those structures.
 
